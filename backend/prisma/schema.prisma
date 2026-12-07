@@ -1,12 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
@@ -14,15 +7,88 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum Role {
+  PASSENGER
+  DRIVER
+  ADMIN
+}
+
+enum BusType {
+  LOCAL
+  MICRO
+  TOURIST
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(PASSENGER)
+  createdAt    DateTime @default(now())
+  buses        Bus[]
+}
+
 model Station {
-  id   Int    @id @default(autoincrement())
-  name String @unique
-  lat  Float
-  lng  Float
+  id            Int            @id @default(autoincrement())
+  name          String         @unique
+  lat           Float
+  lng           Float
+  routeStations RouteStation[]
 }
 
 model Bus {
-  id          Int    @id @default(autoincrement())
-  numberPlate String @unique
-  capacity    Int
+  id            Int           @id @default(autoincrement())
+  numberPlate   String        @unique
+  capacity      Int
+  occupiedSeats Int           @default(0)
+  type          BusType       @default(LOCAL)
+  driverId      Int?
+  driver        User?         @relation(fields: [driverId], references: [id])
+  schedules     Schedule[]
+  locations     BusLocation[]
+}
+
+model Route {
+  id            Int            @id @default(autoincrement())
+  name          String
+  source        String
+  destination   String
+  distanceKm    Float
+  routeStations RouteStation[]
+  schedules     Schedule[]
+}
+
+model RouteStation {
+  id             Int     @id @default(autoincrement())
+  routeId        Int
+  stationId      Int
+  stopOrder      Int
+  fareFromOrigin Float
+  route          Route   @relation(fields: [routeId], references: [id])
+  station        Station @relation(fields: [stationId], references: [id])
+
+  @@unique([routeId, stopOrder])
+  @@unique([routeId, stationId])
+}
+
+model Schedule {
+  id            Int    @id @default(autoincrement())
+  busId         Int
+  routeId       Int
+  departureTime String
+  bus           Bus    @relation(fields: [busId], references: [id])
+  route         Route  @relation(fields: [routeId], references: [id])
+}
+
+model BusLocation {
+  id        Int      @id @default(autoincrement())
+  busId     Int
+  lat       Float
+  lng       Float
+  speed     Float    @default(0)
+  timestamp DateTime @default(now())
+  bus       Bus      @relation(fields: [busId], references: [id])
+
+  @@index([busId, timestamp])
 }

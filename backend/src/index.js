@@ -15,6 +15,9 @@ app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', message: 'Bus Tracker API is running' });
 });
 
+app.use('/api/stations', require('./routes/stations'));
+app.use('/api/buses', require('./routes/buses'));
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
