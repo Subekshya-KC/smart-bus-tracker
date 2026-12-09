@@ -28,6 +28,14 @@ const seatsSchema = z.object({
     occupiedSeats: z.number().int().min(0),
 });
 
+const locationSchema = z.object({
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+    speed: z.number().min(0).max(120).default(0),
+});
+
+const STALE_AFTER_SECONDS = 120;
+
 // ---------- Helpers ----------
 
 // Only select the driver's name, never the whole user (it contains the password hash)
@@ -155,6 +163,67 @@ router.patch(
         }
     }
 );
+
+// POST /api/buses/:id/location  (driver of that bus, or admin)
+// Each call saves a new row, so we keep the history of where the bus has been.
+router.post(
+    '/:id/location',
+    authenticate,
+    authorize('DRIVER', 'ADMIN'),
+    validate(locationSchema),
+    async(req, res, next) => {
+        try {
+            const id = parseId(req.params.id);
+            const bus = await prisma.bus.findUnique({ where: { id } });
+            if (!bus) throw new AppError('Bus not found', 404);
+
+            if (req.user.role === 'DRIVER' && bus.driverId !== req.user.id) {
+                throw new AppError('You can only update your own bus', 403);
+            }
+
+            const location = await prisma.busLocation.create({
+                data: {
+                    busId: id,
+                    lat: req.body.lat,
+                    lng: req.body.lng,
+                    speed: req.body.speed,
+                },
+            });
+            res.status(201).json(location);
+        } catch (error) {
+            next(error);
+        }
+    }
+);
+
+// GET /api/buses/:id/location  (public) -> latest known position
+router.get('/:id/location', async(req, res, next) => {
+    try {
+        const id = parseId(req.params.id);
+        const bus = await prisma.bus.findUnique({ where: { id } });
+        if (!bus) throw new AppError('Bus not found', 404);
+
+        const latest = await prisma.busLocation.findFirst({
+            where: { busId: id },
+            orderBy: { timestamp: 'desc' },
+        });
+        if (!latest) throw new AppError('No location reported for this bus yet', 404);
+
+        const ageSeconds = Math.round((Date.now() - latest.timestamp.getTime()) / 1000);
+        res.json({
+            busId: id,
+            numberPlate: bus.numberPlate,
+            lat: latest.lat,
+            lng: latest.lng,
+            speed: latest.speed,
+            updatedAt: latest.timestamp,
+            ageSeconds: ageSeconds,
+            isStale: ageSeconds > STALE_AFTER_SECONDS,
+        });
+    } catch (error) {
+        next(error);
+    }
+});
 
 // DELETE /api/buses/:id  (admin)
 router.delete('/:id', authenticate, authorize('ADMIN'), async(req, res, next) => {
