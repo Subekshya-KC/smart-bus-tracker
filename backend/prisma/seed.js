@@ -1,3 +1,4 @@
+require('dotenv').config();
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 
@@ -91,6 +92,7 @@ async function main() {
             driverId: driver1.id,
         },
     });
+
     const bus2 = await prisma.bus.create({
         data: {
             numberPlate: 'Ba 2 Kha 2222',
@@ -100,6 +102,7 @@ async function main() {
             driverId: driver2.id,
         },
     });
+
     const bus3 = await prisma.bus.create({
         data: {
             numberPlate: 'Ba 3 Kha 3333',
