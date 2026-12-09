@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
@@ -15,10 +16,27 @@ app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', message: 'Bus Tracker API is running' });
 });
 
+app.get('/', (req, res) => {
+    res.json({ message: 'Smart Bus Tracker API', try: '/api/stations' });
+});
+
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/users', require('./routes/users'));
 app.use('/api/stations', require('./routes/stations'));
 app.use('/api/buses', require('./routes/buses'));
+app.use('/api/routes', require('./routes/busRoutes'));
+app.use('/api/schedules', require('./routes/schedules'));
+app.use('/api/search', require('./routes/search'));
+app.use('/api/auth', require('./routes/auth'));
+app.use(notFound);
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
+});
+
+server.on('error', (err) => {
+    console.error('Failed to start server:', err.message);
+    process.exit(1);
 });
