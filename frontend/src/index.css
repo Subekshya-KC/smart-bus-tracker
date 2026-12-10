@@ -18,3 +18,4 @@ button.go { background: #2563eb; color: #fff; border: 0; cursor: pointer; }
 .FEW_SEATS_LEFT { background: #d97706; }
 .FULL { background: #dc2626; }
 .error { color: #dc2626; }
+.map { height: 460px; border-radius: 12px; z-index: 0; }
