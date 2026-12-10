@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import './index.css';
+import MapView from './MapView.jsx';
 
 const SEAT_LABEL = {
   AVAILABLE: 'Seats available',
@@ -141,10 +142,13 @@ export default function App() {
       <div className="tabs">
         <button className={tab === 'find' ? 'active' : ''} onClick={() => setTab('find')}>Find a bus</button>
         <button className={tab === 'board' ? 'active' : ''} onClick={() => setTab('board')}>Station board</button>
+        <button className={tab === 'map' ? 'active' : ''} onClick={() => setTab('map')}>Live map</button>
       </div>
 
       {error && <p className="error">Cannot reach the server: {error}</p>}
-      {tab === 'find' ? <FindBus stations={stations} /> : <Board stations={stations} />}
+      {tab === 'find' && <FindBus stations={stations} />}
+      {tab === 'board' && <Board stations={stations} />}
+      {tab === 'map' && <MapView />}
     </div>
   );
 }
