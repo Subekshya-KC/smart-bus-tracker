@@ -60,13 +60,14 @@ model Route {
 }
 
 model RouteStation {
-  id             Int     @id @default(autoincrement())
-  routeId        Int
-  stationId      Int
-  stopOrder      Int
-  fareFromOrigin Float
-  route          Route   @relation(fields: [routeId], references: [id])
-  station        Station @relation(fields: [stationId], references: [id])
+  id                   Int     @id @default(autoincrement())
+  routeId              Int
+  stationId            Int
+  stopOrder            Int
+  distanceFromOriginKm Float   @default(0)
+  fareFromOrigin       Float
+  route                Route   @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  station              Station @relation(fields: [stationId], references: [id])
 
   @@unique([routeId, stopOrder])
   @@unique([routeId, stationId])
