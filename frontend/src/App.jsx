@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import './index.css';
 import MapView from './MapView.jsx';
+import Login from './Login.jsx';
+import DriverPage from './DriverPage.jsx';
 
 const SEAT_LABEL = {
   AVAILABLE: 'Seats available',
@@ -19,7 +21,7 @@ function SeatBadge({ status, seats }) {
 async function getJson(url) {
   const res = await fetch(url);
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Request failed');
+  if (!res.ok) throw new Error(data.error || data.message || 'Request failed');
   return data;
 }
 
@@ -125,30 +127,61 @@ function Board({ stations }) {
   );
 }
 
+function loadSession() {
+  try {
+    const raw = localStorage.getItem('session');
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 export default function App() {
   const [tab, setTab] = useState('find');
   const [stations, setStations] = useState([]);
   const [error, setError] = useState('');
+  const [session, setSession] = useState(loadSession);
 
   useEffect(() => {
     getJson('/api/stations').then(setStations).catch((e) => setError(e.message));
   }, []);
 
+  function handleLogin(token, user) {
+    const s = { token: token, user: user };
+    localStorage.setItem('session', JSON.stringify(s));
+    setSession(s);
+  }
+
+  function logout() {
+    localStorage.removeItem('session');
+    setSession(null);
+  }
+
   return (
     <div className="app">
-      <h1>Kathmandu Bus Tracker</h1>
+      <div className="topbar">
+        <h1>Kathmandu Bus Tracker</h1>
+        {session && (
+          <button className="logout" onClick={logout}>
+            Logout ({session.user.name})
+          </button>
+        )}
+      </div>
       <p className="sub">Find your bus, see when it arrives and whether it has seats.</p>
 
       <div className="tabs">
         <button className={tab === 'find' ? 'active' : ''} onClick={() => setTab('find')}>Find a bus</button>
         <button className={tab === 'board' ? 'active' : ''} onClick={() => setTab('board')}>Station board</button>
         <button className={tab === 'map' ? 'active' : ''} onClick={() => setTab('map')}>Live map</button>
+        <button className={tab === 'staff' ? 'active' : ''} onClick={() => setTab('staff')}>Staff</button>
       </div>
 
       {error && <p className="error">Cannot reach the server: {error}</p>}
       {tab === 'find' && <FindBus stations={stations} />}
       {tab === 'board' && <Board stations={stations} />}
       {tab === 'map' && <MapView />}
+      {tab === 'staff' && !session && <Login onLogin={handleLogin} />}
+      {tab === 'staff' && session && <DriverPage token={session.token} user={session.user} />}
     </div>
   );
 }
