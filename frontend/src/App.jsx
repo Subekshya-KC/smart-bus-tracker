@@ -69,6 +69,12 @@ function FindBus({ stations }) {
             <div className="muted">
               {r.routeName} &middot; {r.stopsBetween} stops &middot; {r.bus.numberPlate} ({r.bus.type})
             </div>
+                        <div>Trip: {r.distanceKm} km, about {r.travelMinutes} min</div>
+            <div>
+              {r.arrival
+                ? `Bus is ${r.arrival.distanceKm} km away, arrives in about ${r.arrival.etaMinutes} min`
+                : 'No live arrival (bus is offline or has passed your stop)'}
+            </div>
           </div>
           <SeatBadge status={r.bus.seatStatus} seats={r.bus.availableSeats} />
         </div>
@@ -131,7 +137,7 @@ function loadSession() {
   try {
     const raw = localStorage.getItem('session');
     return raw ? JSON.parse(raw) : null;
-  } catch (e) {
+  } catch  {
     return null;
   }
 }

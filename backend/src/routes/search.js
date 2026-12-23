@@ -3,6 +3,7 @@ const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const AppError = require('../utils/AppError');
 const { getSeatStatus } = require('../utils/seatStatus');
+const { cumulativeDistances, distanceToStop, estimateEtaMinutes } = require('../utils/eta');
 
 const router = express.Router();
 
@@ -27,20 +28,20 @@ router.get('/', async(req, res, next) => {
 
         const routes = await prisma.route.findMany({
             include: {
-                routeStations: { include: { station: true } },
-                schedules: { include: { bus: true } },
+                routeStations: { orderBy: { stopOrder: 'asc' }, include: { station: true } },
+                schedules: {
+                    include: {
+                        bus: { include: { locations: { orderBy: { timestamp: 'desc' }, take: 1 } } },
+                    },
+                },
             },
         });
 
         const results = [];
 
         for (const route of routes) {
-            const start = route.routeStations.find(
-                (rs) => rs.station.name.toLowerCase() === from
-            );
-            const end = route.routeStations.find(
-                (rs) => rs.station.name.toLowerCase() === to
-            );
+            const start = route.routeStations.find((rs) => rs.station.name.toLowerCase() === from);
+            const end = route.routeStations.find((rs) => rs.station.name.toLowerCase() === to);
 
             // both stations must be on the route, and in the right direction
             if (!start || !end || start.stopOrder >= end.stopOrder) continue;
@@ -48,9 +49,31 @@ router.get('/', async(req, res, next) => {
             const fare = end.fareFromOrigin - start.fareFromOrigin;
             const stopsBetween = end.stopOrder - start.stopOrder;
 
+            const stops = route.routeStations.map((rs) => rs.station);
+            const cum = cumulativeDistances(stops);
+            const startIndex = route.routeStations.indexOf(start);
+            const distanceKm = cum[route.routeStations.indexOf(end)] - cum[startIndex];
+
             for (const schedule of route.schedules) {
                 const bus = schedule.bus;
+
+                // Live arrival at the source stop: only if GPS is under 2 minutes old
+                const latest = bus.locations[0];
+                let arrival = null;
+                if (latest && Date.now() - latest.timestamp.getTime() <= 120000) {
+                    const d = distanceToStop(stops, latest.lat, latest.lng, startIndex);
+                    if (d) {
+                        arrival = {
+                            distanceKm: Math.round(d.distanceKm * 100) / 100,
+                            etaMinutes: estimateEtaMinutes(d.distanceKm),
+                        };
+                    }
+                }
+
                 results.push({
+                    distanceKm: Math.round(distanceKm * 100) / 100,
+                    travelMinutes: estimateEtaMinutes(distanceKm),
+                    arrival,
                     routeId: route.id,
                     routeName: route.name,
                     departureTime: schedule.departureTime,
