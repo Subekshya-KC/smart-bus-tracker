@@ -4,6 +4,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
+const rateLimit = require('express-rate-limit');
 
 const app = express();
 
@@ -19,6 +20,13 @@ app.get('/api/health', (req, res) => {
 app.get('/', (req, res) => {
     res.json({ message: 'Smart Bus Tracker API', try: '/api/stations' });
 });
+
+app.use('/api/auth/login', rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    skipSuccessfulRequests: true,
+    message: { error: 'Too many attempts. Try again in 15 minutes.' },
+}));
 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/users', require('./routes/users'));

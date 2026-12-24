@@ -136,8 +136,9 @@ function Board({ stations }) {
 
 function loadSession() {
   try {
-    const raw = localStorage.getItem('session');
-    return raw ? JSON.parse(raw) : null;
+    const session = JSON.parse(localStorage.getItem('session'));
+    const part = session.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(part)).exp * 1000 > Date.now() ? session : null;
   } catch {
     return null;
   }
