@@ -122,6 +122,39 @@ async function main() {
     for (const sc of schedules) {
         await prisma.schedule.create({ data: sc });
     }
+    console.log('Creating return route...');
+    const back = await prisma.route.create({
+        data: {
+            name: 'Kalanki - Ratnapark',
+            source: 'Kalanki',
+            destination: 'Ratnapark',
+            distanceKm: 6.5,
+        },
+    });
+
+    const backStations = [...stations].reverse();
+    const backFares = [0, 5, 10, 10, 15, 20, 30];
+    for (let i = 0; i < backStations.length; i++) {
+        await prisma.routeStation.create({
+            data: {
+                routeId: back.id,
+                stationId: backStations[i].id,
+                stopOrder: i + 1,
+                fareFromOrigin: backFares[i],
+            },
+        });
+    }
+
+    // Separate buses: one bus must not appear in both directions at once
+    const returnBuses = [
+        { numberPlate: 'Ba 4 Kha 4444', capacity: 40, occupiedSeats: 8, departureTime: '07:10' },
+        { numberPlate: 'Ba 5 Kha 5555', capacity: 25, occupiedSeats: 21, departureTime: '07:40' },
+    ];
+    for (const { departureTime, ...data }
+        of returnBuses) {
+        const bus = await prisma.bus.create({ data });
+        await prisma.schedule.create({ data: { busId: bus.id, routeId: back.id, departureTime } });
+    }
 
     console.log('Seeding finished.');
 }
