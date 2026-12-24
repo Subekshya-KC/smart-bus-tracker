@@ -3,6 +3,7 @@ import './index.css';
 import MapView from './MapView.jsx';
 import Login from './Login.jsx';
 import DriverPage from './DriverPage.jsx';
+import AdminPage from './AdminPage.jsx';
 
 const SEAT_LABEL = {
   AVAILABLE: 'Seats available',
@@ -69,7 +70,7 @@ function FindBus({ stations }) {
             <div className="muted">
               {r.routeName} &middot; {r.stopsBetween} stops &middot; {r.bus.numberPlate} ({r.bus.type})
             </div>
-                        <div>Trip: {r.distanceKm} km, about {r.travelMinutes} min</div>
+            <div>Trip: {r.distanceKm} km, about {r.travelMinutes} min</div>
             <div>
               {r.arrival
                 ? `Bus is ${r.arrival.distanceKm} km away, arrives in about ${r.arrival.etaMinutes} min`
@@ -135,9 +136,10 @@ function Board({ stations }) {
 
 function loadSession() {
   try {
-    const raw = localStorage.getItem('session');
-    return raw ? JSON.parse(raw) : null;
-  } catch  {
+    const session = JSON.parse(localStorage.getItem('session'));
+    const part = session.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(part)).exp * 1000 > Date.now() ? session : null;
+  } catch {
     return null;
   }
 }
@@ -187,7 +189,9 @@ export default function App() {
       {tab === 'board' && <Board stations={stations} />}
       {tab === 'map' && <MapView />}
       {tab === 'staff' && !session && <Login onLogin={handleLogin} />}
-      {tab === 'staff' && session && <DriverPage token={session.token} user={session.user} />}
+      {tab === 'staff' && session && (session.user.role === 'ADMIN'
+        ? <AdminPage token={session.token} />
+        : <DriverPage token={session.token} user={session.user} />)}
     </div>
   );
 }
