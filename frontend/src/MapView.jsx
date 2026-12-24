@@ -24,18 +24,25 @@ async function getJson(url) {
 export default function MapView() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [routes, setRoutes] = useState([]);
+  const [routeId, setRouteId] = useState('');
 
   useEffect(() => {
+    getJson('/api/routes')
+      .then((list) => {
+        setRoutes(list);
+        if (list.length > 0) setRouteId(String(list[0].id));
+        else setError('No routes found');
+      })
+      .catch((e) => setError(e.message));
+  }, []);
+
+  useEffect(() => {
+    if (!routeId) return undefined;
     let active = true;
-    let routeId = null;
 
     async function load() {
       try {
-        if (routeId === null) {
-          const routes = await getJson('/api/routes');
-          if (routes.length === 0) throw new Error('No routes found');
-          routeId = routes[0].id;
-        }
         const live = await getJson('/api/live/routes/' + routeId);
         if (active) { setData(live); setError(''); }
       } catch (e) {
@@ -46,15 +53,17 @@ export default function MapView() {
     load();
     const timer = setInterval(load, 5000);
     return () => { active = false; clearInterval(timer); };
-  }, []);
+  }, [routeId]);
 
   if (error) return <p className="error">{error}</p>;
   if (!data) return <p className="muted">Loading map...</p>;
 
   const line = data.stops.map((s) => [s.lat, s.lng]);
-
   return (
     <div>
+            <select value={routeId} onChange={(e) => { setData(null); setRouteId(e.target.value); }}>
+        {routes.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+      </select>
       <p className="muted">
         {data.route.name} &middot; {data.buses.length} buses tracked &middot; updates every 5 seconds
       </p>
