@@ -31,12 +31,17 @@ app.use('/api/live', require('./routes/live'));
 app.use(notFound);
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 5000;
-const server = app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-});
+// Start listening only when run directly, so tests can import the app
+if (require.main === module) {
+    const PORT = process.env.PORT || 5000;
+    const server = app.listen(PORT, () => {
+        console.log(`Server running on http://localhost:${PORT}`);
+    });
 
-server.on('error', (err) => {
-    console.error('Failed to start server:', err.message);
-    process.exit(1);
-});
+    server.on('error', (err) => {
+        console.error('Failed to start server:', err.message);
+        process.exit(1);
+    });
+}
+
+module.exports = app;
