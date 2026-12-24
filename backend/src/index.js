@@ -28,7 +28,6 @@ app.use('/api/routes', require('./routes/busRoutes'));
 app.use('/api/schedules', require('./routes/schedules'));
 app.use('/api/search', require('./routes/search'));
 app.use('/api/live', require('./routes/live'));
-app.use('/api/auth', require('./routes/auth'));
 app.use(notFound);
 app.use(errorHandler);
 
