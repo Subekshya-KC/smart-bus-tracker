@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import ScheduleSection from './ScheduleSection.jsx';
 
 const emptyBus = { numberPlate: '', capacity: '', type: 'LOCAL' };
 
@@ -78,7 +79,7 @@ export default function AdminPage({ token }) {
           <button className="go" onClick={addBus} disabled={!form.numberPlate || !form.capacity}>Add bus</button>
         </div>
       </div>
-
+      <ScheduleSection token={token} buses={buses} />
       {buses.map((bus) => (
         <div className="card" key={bus.id}>
           <strong>{bus.numberPlate}</strong>
